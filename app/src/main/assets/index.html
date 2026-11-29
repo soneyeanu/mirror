@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: intimate, gentle, perceptive — a friend who notices everything and judges nothing.
+   IDEA: a hand mirror and a year-long walk through the rooms of yourself; your reflection is a living aura.
+   PICTURE: the gold-framed oval mirror with your drifting colours; a night sky of discoveries.
+   COLOUR and TYPE: blush-peach ground, deep plum ink, coral accent, teal insights, each realm its own colour; DM Serif Display + Manrope.
+   LAYOUT: phone column, one focused card per moment, bottom tabs (Today · Journey · You · Match). */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ea,#1a1020);--card:light-dark(#ffffff,#261830);--ink:light-dark(#2b1630,#f8ecf0);--soft:light-dark(#7a5c6e,#bfa6b6);--line:light-dark(#f0d9d0,#3a2a44);--accent:#ff5a4e;--teal:light-dark(#137f78,#5fd1c6);--frame:light-dark(#e2b07e,#d9a46f);--chip:light-dark(#ffe2d6,#33223d);--paper:light-dark(#fffaf3,#2c1f33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:460px;margin:0 auto;padding:14px 18px 112px;min-height:100dvh}
+.serif,h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:40px}h2{font-size:30px}h3{font-size:22px}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.word{font:italic 30px "DM Serif Display",serif}
+.pills{display:flex;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:6px 11px;font:800 13px Manrope,sans-serif;white-space:nowrap;cursor:pointer;min-height:36px}
+.pill svg{width:13px;height:13px}
+.dayline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:800;color:var(--soft);margin:2px 0 6px}
+.rbar{display:flex;gap:2px;margin-bottom:14px}.rbar i{flex:1;height:5px;border-radius:4px;background:var(--line)}.rbar i.on{background:var(--rc,var(--accent))}.rbar i.now{background:var(--ink)}
+.card{background:var(--card);border-radius:26px;padding:22px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(90,30,60,.35)}
+.mirror{display:block;margin:0 auto}
+.aura{display:block;width:100%;height:auto;overflow:visible}
+.blob{transform-box:fill-box;transform-origin:center;animation:drift 10s ease-in-out infinite alternate}
+.b1{animation-duration:12s;animation-delay:-4s}.b2{animation-duration:9s;animation-delay:-2s}.b3{animation-duration:14s;animation-delay:-7s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(14px,-12px) scale(1.14)}100%{transform:translate(-12px,9px) scale(.92)}}
+.sheen{animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,55%{transform:skewX(-20deg) translateX(0)}100%{transform:skewX(-20deg) translateX(440px)}}
+.eyebrow{font-weight:800;font-size:13px;color:var(--rc,var(--accent))}
+.q{font-size:31px;margin:8px 0 18px}
+.opts{display:grid;gap:10px}
+.opt{width:100%;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:15px 16px;font:700 17px/1.35 Manrope,sans-serif;cursor:pointer;min-height:56px;transition:transform .2s,opacity .35s,border-color .2s,background .2s}
+.opt:hover{border-color:var(--rc,var(--accent))}
+.opt.chosen{background:var(--rc,var(--accent));border-color:var(--rc,var(--accent));color:#fff;transform:scale(1.02)}
+.opt.faded{opacity:.25;transform:scale(.98)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 22px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:800 16px Manrope,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.wide{width:100%}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.opt:focus-visible,.pill:focus-visible,.tab:focus-visible,input:focus-visible,textarea:focus-visible,.link:focus-visible,.door:focus-visible,.tot button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.link{background:none;border:0;color:var(--soft);font:700 14px Manrope,sans-serif;text-decoration:underline;cursor:pointer;padding:10px;min-height:44px}
+.stack{display:grid;gap:14px}.row2{display:flex;gap:10px;flex-wrap:wrap}.row2>*{flex:1 1 140px}
+.reflect{font:24px/1.3 "DM Serif Display",serif;margin:6px 0 0}
+.reflect span{opacity:0;animation:in .5s forwards}
+@keyframes in{to{opacity:1}}
+.noticed{border-left:4px solid var(--teal);padding:4px 0 4px 14px}.noticed b{display:block;color:var(--teal);font-size:13px}
+.teaser{border:2px dashed var(--line);border-radius:20px;padding:16px}
+.blur{filter:blur(6px);user-select:none}
+.fade-up{animation:up .6s both}@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.tot{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.tot button{min-height:150px;border-radius:22px;border:0;font:26px/1.1 "DM Serif Display",serif;color:#fff;cursor:pointer;padding:14px;transition:transform .15s}
+.tot button:active{transform:scale(.95)}
+.tot .or{font:italic 20px "DM Serif Display",serif;color:var(--soft)}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--rc,var(--accent))}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.door{border:0;background:none;cursor:pointer;padding:0;text-align:center;color:var(--ink);font:inherit}
+.door svg{width:100%;height:auto;display:block;transition:transform .3s}
+.door:hover svg{transform:translateY(-4px)}
+.door b{display:block;font:20px "DM Serif Display",serif;margin-top:8px}.door span{display:block;font-size:13px;color:var(--soft)}
+.letter{background:var(--paper);border-radius:6px 24px 24px 24px;padding:24px 22px;box-shadow:0 18px 40px -24px rgba(90,30,60,.45);font:19px/1.5 "DM Serif Display",serif}
+.letter p+p{margin-top:12px}
+.stamp{display:inline-block;border:3px solid var(--rc);color:var(--rc);border-radius:12px;padding:6px 12px;font:800 13px Manrope;transform:rotate(-4deg)}
+@media (prefers-reduced-motion:reduce){.blob,.sheen,.fade-up,.reflect span{animation:none;opacity:1}}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:5}
+.nav[hidden]{display:none}
+.nav div{display:flex;width:100%;max-width:460px;justify-content:space-around}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--soft);font:800 12px Manrope,sans-serif;cursor:pointer;padding:6px 10px;min-height:52px;min-width:64px;border-radius:14px}
+.tab svg{width:24px;height:24px}.tab.on{color:var(--accent)}
+.trait{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.6em;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.trait span:last-child{text-align:right}
+.trait .bar{position:relative;height:10px;border-radius:9px;background:var(--line)}
+.trait .bar i{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--accent);border:3px solid var(--card);transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.trait .bar:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--soft);opacity:.35}
+.fact{padding:10px 0;border-bottom:1px solid var(--line);font-weight:700}.fact small{display:block;color:var(--soft);font-weight:600}
+.realm{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;padding:14px;border-radius:20px;background:var(--card);border:2px solid transparent}
+.realm.now{border-color:var(--rc)}
+.realm .orb{width:44px;height:44px;border-radius:50%;background:var(--rc);display:grid;place-items:center;color:#fff;font:800 15px Manrope}
+.realm.soon{opacity:.62}.realm.soon .orb{background:var(--line);color:var(--soft)}
+.realm h3{font-size:21px}
+.sky{background:radial-gradient(circle at 30% 20%,#3a1d40,#140a18 75%);border-radius:24px;padding:10px;color:#fbeef2}
+.sky svg{width:100%;height:auto;display:block}
+.found{display:grid;gap:8px;margin-top:12px}.found div{display:flex;gap:10px;align-items:flex-start}.found i{flex:none;width:12px;height:12px;margin-top:5px;background:#ffd86b;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+details summary{cursor:pointer;list-style:none;font:22px "DM Serif Display",serif}
+details summary::-webkit-details-marker{display:none}details p{margin-top:10px}
+.chap{border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+input[type=text],textarea{width:100%;font:700 17px Manrope,sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);min-height:52px}
+textarea{resize:none;height:64px}
+.code{font:800 18px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.5px;background:var(--bg);border-radius:14px;padding:12px;word-break:break-all;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;max-width:280px;margin:0 auto}.pair>div:last-child{margin-left:-30%}
+.pct{font:64px "DM Serif Display",serif;text-align:center;line-height:1}
+.li{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.li i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
+.modal{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;background:rgba(26,10,30,.55)}
+.modal[hidden]{display:none}
+.sheet{background:var(--card);width:100%;max-width:460px;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;animation:rise .35s both}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+.sheet img,.sheet canvas{display:block;max-width:100%;max-height:56dvh;margin:0 auto;border-radius:18px}
+.veil{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 35%,#4a2140,#14080f 70%);color:#fbeef2;display:flex;align-items:flex-start;justify-content:center;padding:28px 22px;overflow:auto}
+.veil[hidden]{display:none}.veil .in{max-width:420px;width:100%;text-align:center;margin:auto}
+.veil p{color:#f1d9e2}.veil .btn.ghost{color:#fbeef2;border-color:#6a3a5c}
+.pack{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--line);border-radius:18px;padding:12px 14px;gap:10px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:16px;font-weight:800;z-index:11;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.proto{font-size:12px;color:var(--soft);text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+<nav class="nav" id="nav" hidden><div>
+ <button class="tab" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Today</button>
+ <button class="tab" data-tab="journey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20c0-5 14-4 14-9S9 7 9 4"/><circle cx="9" cy="4" r="1.6" fill="currentColor"/><circle cx="5" cy="20" r="1.6" fill="currentColor"/></svg>Journey</button>
+ <button class="tab" data-tab="you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="10" rx="6.5" ry="8"/><path d="M12 18v4M9 22h6" stroke-linecap="round"/></svg>You</button>
+ <button class="tab" data-tab="match"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>Match</button>
+</div></nav>
+<div class="veil" id="veil" hidden></div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="content.js"></script>
+<script>
+{
+const RL=window.MIRROR_REALMS,DAYS=RL.length*28;
+/* ============ MODEL ============ */
+const AX=['hh','sa','ol','lh','db','lp','fc','rk'];
+const POLE={hh:['Heart','Head'],sa:['Spark','Anchor'],ol:['Open book','Locked diary'],lh:['Leader','Peacemaker'],db:['Dreamer','Builder'],lp:['Lone wolf','Pack'],fc:['Fire','Calm water'],rk:['Rebel','Keeper']};
+const COL={'hh+':'#ff6b8a','hh-':'#4c7dff','sa+':'#ffb020','sa-':'#1fa39a','ol+':'#ffd23f','ol-':'#6b5bd6','lh+':'#ff5a3c','lh-':'#7fd4a8','db+':'#b98cff','db-':'#c58b5a','lp+':'#5a7290','lp-':'#ff9a5a','fc+':'#ff3d5a','fc-':'#6cc6e8','rk+':'#e04fd0','rk-':'#d9b26a'};
+const ADJ={'hh+':'Tender','hh-':'Clear-eyed','sa+':'Restless','sa-':'Steady','ol+':'Radiant','ol-':'Quiet','lh+':'Bold','lh-':'Gentle','db+':'Starry','db-':'Grounded','lp+':'Solitary','lp-':'Loyal','fc+':'Wild','fc-':'Still','rk+':'Untamed','rk-':'Faithful'};
+const NOUN={'hh+':'Poet','hh-':'Strategist','sa+':'Wanderer','sa-':'Lighthouse','ol+':'Sun','ol-':'Moon','lh+':'Captain','lh-':'Peacemaker','db+':'Visionary','db-':'Architect','lp+':'Wolf','lp-':'Hearth','fc+':'Storm','fc-':'River','rk+':'Rebel','rk-':'Keeper'};
+const PORTRAIT={'hh+':"You lead with your heart. You feel things first and understand them later, and people can tell your kindness isn't an act.",'hh-':"You lead with your head. When everyone else panics, you're the one quietly working out what to do.",'sa+':"You're a spark. Routine makes you itchy, and your best memories all started with 'let's just go.'",'sa-':"You're an anchor. You build safety for yourself and everyone around you, and people rest easier because you're there.",'ol+':"You're an open book. You say what you feel, which makes people trust you fast.",'ol-':"You're a locked diary. There's a whole world inside you that only a few people have been invited into.",'lh+':"You take the lead. When something needs deciding, people look at you, and you don't flinch.",'lh-':"You're a peacemaker. You feel tension in a room before anyone speaks, and you quietly fix it.",'db+':"You're a dreamer. Your mind lives in what could be, and that's where your best ideas come from.",'db-':"You're a builder. Ideas are nice; you prefer things that actually exist by Friday.",'lp+':"You're a lone wolf at heart. You love people, but solitude is where you recharge and become yourself.",'lp-':"You're pack-hearted. Your people aren't part of your life; they are your life.",'fc+':"You run on fire. You feel things at full volume, and your passion is contagious.",'fc-':"You're calm water. Storms happen around you, rarely inside you, and people borrow your steadiness.",'rk+':"You're a rebel. 'Because that's how it's done' has never been a good enough reason for you.",'rk-':"You're a keeper. You honour what matters: your roots, your word, your people."};
+const SHADOW={'hh+':"You can absorb other people's moods until you forget your own.",'hh-':"You can solve someone's problem and miss that they just wanted a hug.",'sa+':"You can leave before things get deep, and call it freedom.",'sa-':"You can stay too long in what's safe, and call it patience.",'ol+':"You can hand out your trust before people have earned it.",'ol-':"You can wait for people to guess what you need, then feel hurt when they don't.",'lh+':"You can steer even when no one asked you to drive.",'lh-':"You can say 'I'm fine' so often that people stop asking.",'db+':"You can fall in love with plans and never start them.",'db-':"You can be so busy being practical that you forget to want things.",'lp+':"You can push people away right when you need them most.",'lp-':"You can lose yourself trying to hold everyone together.",'fc+':"You can say things in the heat that you'd never say cold.",'fc-':"You can look so calm that no one realises you're drowning.",'rk+':"You can reject good advice just because it's advice.",'rk-':"You can keep promises to everyone except yourself."};
+const GROW={'hh+':"Your feelings are valid. So are your limits.",'hh-':"Next time, ask: 'Do you want advice or a hug?'",'sa+':"Stay one beat longer than feels comfortable. Depth is an adventure too.",'sa-':"Say yes to one small unknown this week.",'ol+':"Let trust be earned. You're worth that.",'ol-':"Say one true thing out loud this week. Just one.",'lh+':"Ask before you steer. People will follow you further.",'lh-':"Your 'no' is allowed. Practise it on something small.",'db+':"Pick one dream and give it a date.",'db-':"Write down one thing you want just because you want it.",'lp+':"When you feel like vanishing, send one text instead.",'lp-':"Plan one evening that's only for you.",'fc+':"Wait ten minutes before the big message. Then send it if you still mean it.",'fc-':"Tell one person how you're really doing.",'rk+':"Steal one good idea from tradition. Rebels can borrow.",'rk-':"Keep one promise to yourself this week. Treat it as sacred."};
+const COMBO=[[v=>v.hh>.3&&v.ol<-.3,"The Quiet Feeler","You feel everything, but you show almost none of it. That's a lot to carry quietly."],[v=>v.sa>.3&&v.lp<-.3,"The Road Crew","You want adventures, but only if your people come too."],[v=>v.lh>.3&&v.fc<-.3,"The Calm Commander","You lead without raising your voice. That's the most powerful kind of leader."],[v=>v.db>.3&&v.sa<-.3,"The Careful Dreamer","You dream big, but you want a safety net first. That's not fear. That's strategy."],[v=>v.rk>.3&&v.lp<-.3,"The Loyal Rebel","You break rules, but never your people's trust."],[v=>v.fc>.3&&v.ol<-.3,"The Hidden Fire","There's a fire in you that very few people have seen."],[v=>v.lh<-.3&&v.hh>.3,"The Caretaker","You make everyone feel okay. Mirror wonders: who makes you feel okay?"],[v=>v.lp>.3&&v.hh>.3,"The Distant Heart","You love deeply, but from a little distance. Close enough to care, far enough to breathe."],[v=>v.hh<-.3&&v.fc>.3,"Cool Head, Hot Heart","People never quite know which one they'll meet."],[v=>v.ol>.3&&v.lp>.3,"The Open Mystery","You're easy to talk to and hard to pin down. People find that fascinating."]];
+const CLICK={hh:["You both feel first. Conversations between you go deep, fast.","You both think first. Two calm heads in any crisis."],sa:["Two sparks. Your adventures together will be legendary (and slightly unplanned).","Two anchors. Together you'll build something that lasts."],ol:["You're both open books. No guessing games between you.","You're both private. You understand each other's silences."],lh:["Two leaders. Unstoppable together, once you agree on the direction.","Two peacemakers. Kind to each other, but someone has to pick the restaurant."],db:["Two dreamers. Your ideas will set each other on fire.","Two builders. You'll get things done while others are still talking."],lp:["You both need space. You'll never smother each other.","You're both pack people. Your shared circle will feel like home."],fc:["Two fires. Passionate, loud, and never boring.","Two calm waters. The peace between you is rare."],rk:["Two rebels. The rules will not survive you both.","Two keepers. You share the same roots and the same values."]};
+const CLASH={hh:"One of you feels, one of you fixes. Say which you need before the conversation starts.",sa:"One of you wants to leap, one wants a plan. Take turns choosing.",ol:"One of you says everything, the other says little. Don't mistake quiet for distance.",lh:"One leads, one keeps the peace. A natural team, as long as the leader listens.",db:"One dreams, one builds. Together, that's how anything real gets made.",lp:"One recharges alone, the other recharges together. Don't take it personally.",fc:"One burns hot, one stays cool. You balance each other, when you let it.",rk:"One breaks rules, one keeps them. Respect where the other is coming from."};
+const SAMPLES={Amara:{hh:.8,sa:.3,ol:.7,lh:-.2,db:.4,lp:-.8,fc:.6,rk:.1},Tunde:{hh:-.7,sa:-.6,ol:-.3,lh:.8,db:-.7,lp:.2,fc:-.4,rk:-.6},Zee:{hh:.2,sa:.9,ol:.1,lh:.3,db:.8,lp:.7,fc:.5,rk:.9}};
+const COST={now:2,door:15,shadow:5,match:3,ad:3,adsPerDay:5,extrasPerDay:3};
+/* ============ STARS ============ */
+const STARS=[];const addStar=(id,n,d)=>STARS.push({id,n,d});
+[['first','First Light','You answered your very first question.'],['nightowl','Night Owl','You answered between midnight and 5am.'],['streak3','Three Sunrises','Three days in a row.'],['streak7','Seven Days of You','A full week without missing a day.'],['streak30','Moon Cycle','Thirty days in a row.'],['tot','Quick Instincts','Your first This-or-That round.'],['door','The First Door','You chose your first door.'],['keyholder','Keyholder','You walked both paths of a realm.'],['letter','Dear You','Mirror wrote you your first letter.'],['echo','Echo','An old question came back to you.'],['changed','Shapeshifter','You answered an old question differently. You changed.'],['bedrock','Bedrock',"You gave the same answer twice. Some things in you don't move."],['shadow','Shadow Walker','You looked at your shadow side.'],['match1','Two Mirrors','Your first compatibility match.'],['match5','The Connector','Five compatibility matches.'],['share','Signal Fire','You shared a piece of yourself.']].forEach(s=>addStar(...s));
+Object.keys(PORTRAIT).forEach(p=>addStar('p'+p,`The ${NOUN[p]} Within`,PORTRAIT[p].split('. ')[0]+'.'));
+COMBO.forEach((c,i)=>addStar('c'+i,c[1],c[2]));
+RL.forEach((r,i)=>{if(r.stars)Object.entries(r.stars).forEach(([k,v])=>addStar(k,v[0],v[1]));addStar('realm'+i,r.t,`You completed ${r.t}.`)});
+const STAR=Object.fromEntries(STARS.map(s=>[s.id,s]));
+
+/* ============ STATE ============ */
+const KEY='mirror-proto-2';
+const fresh=()=>({screen:'intro',istep:0,tab:'today',user:'',step:0,day:1,doneDay:0,lastDay:0,streak:0,best:0,sum:{},facts:[],hist:[],doors:{},bonus:{},combos:[],stars:[],last:null,glints:10,shadow:false,matches:[],freeMatch:1,mode:'',extra:{d:0,n:0},ads:{d:0,n:0},changes:[],rv:null,pat:{},done:[]});
+let S=fresh();
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.screen)S=Object.assign(fresh(),x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const clamp=x=>Math.max(-1,Math.min(1,x||0));
+const vec=()=>{const v={};AX.forEach(a=>v[a]=Math.tanh((S.sum[a]||0)/2.6));return v};
+const pole=(a,x)=>a+(x>=0?'+':'-');
+const pname=p=>POLE[p.slice(0,2)][p[2]==='+'?0:1];
+const ranked=v=>AX.map(a=>({a,x:v[a],p:pole(a,v[a]),m:Math.abs(v[a])})).sort((p,q)=>q.m-p.m);
+const archetype=v=>{const r=ranked(v);return `The ${ADJ[r[1].p]} ${NOUN[r[0].p]}`};
+const nAns=()=>S.hist.length;
+function info(st){const r=Math.floor(st/28),d=st%28+1;let type,part,i;
+ if(d<=5){type='q';part='core';i=d-1}else if(d%7===6){type='tot';i=(d-6)/7}else if(d===7)type='doors';
+ else if(d<=12){type='q';part='door';i=d-8}else if(d===14)type='letter';else if(d<=19){type='q';part='door';i=d-10}
+ else if(d===21)type='revisit';else if(d<=26){type='q';part='fin';i=d-22}else type='finale';
+ return{r,d,type,part,i}}
+function qOf(r,part,i,door){const R=RL[r];return part==='core'?R.core[i]:part==='fin'?R.fin[i]:R.dq[door][i]}
+const greet=()=>{const h=new Date().getHours(),u=S.user||'you';return h<5?`Still awake, ${u}? Some of the truest answers come at night.`:h<12?`Good morning, ${u}. Ready to meet a little more of yourself?`:h<17?`Hi ${u}. Take a breath. This one's just for you.`:`Evening, ${u}. Let's go a little deeper tonight.`};
+
+/* ============ AURA ============ */
+let auraN=0;
+function aura(v,n,opt={}){const id='a'+(++auraN),r=ranked(v);
+ const cols=n<1?['#ffd6cc','#d9e8ff','#e8dcff','#d8f3ea']:r.slice(0,4).map(t=>COL[t.p]),sz=n<1?[60,55,52,48]:r.slice(0,4).map(t=>42+t.m*40),pos=[[68,98],[134,120],[92,176],[128,64]];
+ return `<svg class="aura" viewBox="0 0 200 260" role="img" aria-label="${esc(opt.label||'Your reflection')}"><defs><clipPath id="${id}c"><ellipse cx="100" cy="130" rx="92" ry="122"/></clipPath><filter id="${id}f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="17"/></filter><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g clip-path="url(#${id}c)"><rect width="200" height="260" fill="#fbf3f6"/><g filter="url(#${id}f)">${cols.map((c,i)=>`<circle class="blob b${i}" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${sz[i].toFixed(1)}" fill="${c}"/>`).join('')}</g><rect width="200" height="260" fill="url(#${id}s)"/><rect class="sheen" x="-130" y="0" width="56" height="260" fill="#fff" opacity=".28"/>${opt.q?`<text x="100" y="146" text-anchor="middle" font-family="DM Serif Display,serif" font-size="54" fill="#b98ca4" opacity=".7">?</text>`:''}</g><ellipse cx="100" cy="130" rx="92" ry="122" fill="none" stroke="var(--frame)" stroke-width="6"/><ellipse cx="100" cy="130" rx="96" ry="126" fill="none" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1.5"/></svg>`}
+const doorSVG=(col,open)=>`<svg viewBox="0 0 120 170" aria-hidden="true"><path d="M10 170V60a50 50 0 0 1 100 0v110z" fill="${col}"/><path d="M22 170V62a38 38 0 0 1 76 0v108z" fill="#fff" opacity=".16"/>${open?`<path d="M22 170V62a38 38 0 0 1 38-38v146z" fill="#fff" opacity=".55"/>`:''}<circle cx="86" cy="112" r="5" fill="#fff"/><path d="M60 40l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#fff" opacity=".8"/></svg>`;
+
+/* ============ RENDER ============ */
+const app=$('app'),nav=$('nav');
+function render(keep){nav.hidden=S.screen!=='app';
+ if(S.screen==='intro')intro();else{document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));({today,journey,you,match})[S.tab]()}
+ save();if(!keep)window.scrollTo(0,0)}
+function header(){return `<header class="top"><div class="word">mirror</div><div class="pills"><span class="pill" title="Days in a row">${S.streak}-day streak</span><button class="pill" data-act="store" aria-label="Glints: ${S.glints}. Open store"><svg viewBox="0 0 12 12"><path d="M6 0L12 6L6 12L0 6Z" fill="var(--accent)"/></svg>${S.glints}</button></div></header>`}
+function dayline(st){const f=info(Math.min(st,DAYS-1)),R=RL[f.r];return `<div class="dayline"><span>Day ${Math.min(st+1,DAYS)} of ${DAYS}</span><span style="color:${R.col}">Realm ${f.r+1} · ${esc(R.t)}</span></div><div class="rbar" style="--rc:${R.col}">${Array.from({length:28},(_,i)=>`<i class="${i<f.d-1?'on':i===f.d-1?'now':''}"></i>`).join('')}</div>`}
+function intro(){const s=S.istep;
+ if(s===0)app.innerHTML=`<div class="stack fade-up" style="padding-top:20px"><div class="mirror" style="width:min(240px,62vw)">${aura({},0,{q:1})}</div><h1>Everyone sees a version of you.</h1><p class="soft" style="font-size:18px">Your friends. Your family. Your boss. Your ex.<br>But who are you when nobody's watching?</p><button class="btn wide" data-act="istep">Show me</button></div>`;
+ else if(s===1)app.innerHTML=`<div class="stack fade-up" style="padding-top:20px"><div class="mirror" style="width:min(170px,46vw)">${aura({},0)}</div><h2>Hi. I'm Mirror.</h2><p style="font-size:18px">For one year, we'll walk through the rooms of you together: how you love, what you fear, where you come from, what you believe, who you're becoming.</p><p class="soft">One small moment a day. Thirteen realms. Doors you'll have to choose between. Letters from me. Old questions that come back to see if you've changed. And a sky full of things you'll discover about yourself.</p><button class="btn wide" data-act="istep">I'm in</button></div>`;
+ else app.innerHTML=`<div class="stack fade-up" style="padding-top:20px"><h2>I never judge.<br>I only notice.</h2><p class="soft">Answer honestly. There are no wrong answers, only true ones. Everything you tell me stays on your phone.</p><label for="un" style="font-weight:800">What should I call you?</label><input type="text" id="un" maxlength="18" placeholder="Your first name" value="${esc(S.user)}" autocomplete="given-name"><button class="btn wide" data-act="begin">Begin my year</button></div>`}
+function today(){
+ let h=header();
+ if(S.mode==='bonus')return bonusView(h);
+ if(S.step>=DAYS){app.innerHTML=h+`<section class="card stack" style="text-align:center"><h2>Your year is complete.</h2><p>${DAYS} days. Every room of you, visited.</p><button class="btn wide" data-tab="you">See who you became</button></section>`;return}
+ const f=info(S.step),R=RL[f.r];
+ const did=S.doneDay===S.day&&S.mode!=='ask'&&S.last;
+ if(did)return resultView(h);
+ if(R.soon){app.innerHTML=h+dayline(S.step)+`<section class="card stack" style="--rc:${R.col}"><p class="eyebrow">Realm ${f.r+1} is coming</p><h2>${esc(R.t)}</h2><p>${esc(R.sub)}</p><p class="soft">You've walked through every room written so far: ${f.r*28} days of you. Mirror is still writing this one. In the real app, it arrives right on time.</p><button class="btn wide" data-tab="journey">See your journey</button></section><div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>`;return}
+ h+=dayline(S.step)+`<p class="soft" style="margin:0 0 12px">${esc(greet())}</p>`;
+ const st=`style="--rc:${R.col}"`;
+ if(f.type==='q'){const q=qOf(f.r,f.part,f.i,S.doors[f.r]||0);const lbl=f.part==='core'?'Week 1':f.part==='fin'?'Final week':esc(R.doors[S.doors[f.r]||0].t);
+  app.innerHTML=h+`<section class="card fade-up" ${st}><p class="eyebrow">${esc(R.t)} · ${lbl}</p><h2 class="q">${esc(q[0])}</h2><div class="opts">${q[1].map((o,i)=>`<button class="opt" data-act="ans" data-i="${i}">${esc(o[0])}</button>`).join('')}</div></section><p class="soft small" style="text-align:center;margin-top:14px">There are no wrong answers. Only true ones.</p>`}
+ else if(f.type==='tot'){S.tt=S.tt&&S.tt.st===S.step?S.tt:{st:S.step,k:0,picks:[]};const p=R.tot[f.i*5+S.tt.k];
+  app.innerHTML=h+`<section class="card fade-up" ${st}><p class="eyebrow">This or That · no thinking allowed</p><h2 style="margin:8px 0 16px">Go with your gut.</h2><div class="tot"><button style="background:${R.col}" data-act="tot" data-k="0">${esc(p[0])}</button><span class="or">or</span><button style="background:var(--ink);color:var(--bg)" data-act="tot" data-k="1">${esc(p[2])}</button></div><div class="dots">${Array.from({length:5},(_,i)=>`<i class="${i<S.tt.k?'on':''}"></i>`).join('')}</div></section>`}
+ else if(f.type==='doors'){app.innerHTML=h+`<section class="card stack fade-up" ${st}><p class="eyebrow">A choice</p><h2>Two doors appear.</h2><p>You can only open one. Behind it are two weeks of questions you won't see anywhere else. Choose the one that's calling you.</p><div class="doors">${R.doors.map((d,i)=>`<button class="door" data-act="door" data-i="${i}">${doorSVG(d.col||R.col)}<b>${esc(d.t)}</b><span>${esc(d.d)}</span></button>`).join('')}</div></section>`}
+ else if(f.type==='letter'){app.innerHTML=h+`<section class="stack fade-up" ${st}><p class="eyebrow">Day ${f.d} in ${esc(R.t)}</p><h2>Mirror wrote you a letter.</h2><div class="letter">${letter(f.r).map(p=>`<p>${esc(p)}</p>`).join('')}</div><button class="btn wide" data-act="keepLetter">Keep this letter</button></section>`}
+ else if(f.type==='revisit'){const pick=revisitPick();if(!pick){complete({type:'note',t:'Nothing to revisit yet.'});return}const q=qOf(pick.r,pick.part,pick.i,pick.door);
+  app.innerHTML=h+`<section class="card fade-up" ${st}><p class="eyebrow">An old question returns</p><p class="soft small" style="margin-top:6px">You answered this ${S.step-pick.st} days ago. Don't try to remember what you said. Just answer as you are today.</p><h2 class="q">${esc(q[0])}</h2><div class="opts">${q[1].map((o,i)=>`<button class="opt" data-act="rev" data-i="${i}">${esc(o[0])}</button>`).join('')}</div></section>`}
+ else if(f.type==='finale'){app.innerHTML=h+`<section class="card stack fade-up" style="text-align:center;--rc:${R.col}"><div class="mirror" style="width:170px">${aura(vec(),nAns())}</div><p class="eyebrow">Day 28</p><h2>${esc(R.t)} is ready to tell you what it saw.</h2><p class="soft">Four weeks. Every answer. One reading.</p><button class="btn wide" data-act="openFinale">Open my reading</button></section>`}
+}
+function resultView(h){const L=S.last,f=info(L.st),R=RL[f.r],st=`--rc:${R.col}`;let body='';
+ if(L.type==='q'){const q=qOf(L.r,L.part,L.i,L.door),o=q[1][L.o],fresh=L.fresh;L.fresh=false;const words=o[2].split(' '),dl=fresh?.4+words.length*.07:0;
+  body=`<section class="card stack" style="${st}"><div style="display:flex;gap:14px;align-items:center"><div style="width:72px;flex:none">${aura(vec(),nAns())}</div><div><p class="eyebrow">You answered</p><p style="font-weight:800">${esc(o[0])}</p></div></div><p class="reflect">${words.map((w,i)=>`<span style="animation-delay:${fresh?(.25+i*.07).toFixed(2):0}s">${esc(w)} </span>`).join('')}</p><div class="noticed fade-up" style="animation-delay:${dl.toFixed(2)}s"><b>Mirror noticed</b>${esc(L.noticed)}</div><div class="row2 fade-up" style="animation-delay:${(dl+.3).toFixed(2)}s"><button class="btn ghost" data-act="shareQ">Share this answer</button><button class="btn ghost" data-tab="you">My portrait</button></div></section>`}
+ else if(L.type==='tot')body=`<section class="card stack fade-up" style="${st}"><p class="eyebrow">This or That · your instincts</p><div class="chips">${L.picks.map(p=>`<span class="pill">${esc(p)}</span>`).join('')}</div><p class="reflect">${esc(L.say)}</p></section>`;
+ else if(L.type==='doors'){const d=R.doors[L.door],o=R.doors[1-L.door];body=`<section class="card stack fade-up" style="${st};text-align:center"><div style="width:120px;margin:0 auto">${doorSVG(d.col||R.col,1)}</div><p class="eyebrow">You opened</p><h2>${esc(d.t)}</h2><p>${esc(d.d)} Two weeks of questions are waiting behind it, starting tomorrow.</p><p class="soft small">${esc(o.t)} stays locked. You can open it later from your Journey and walk both paths.</p></section>`}
+ else if(L.type==='letter')body=`<section class="stack fade-up" style="${st}"><p class="eyebrow">Kept in your journey</p><div class="letter">${L.text.map(p=>`<p>${esc(p)}</p>`).join('')}</div><button class="btn ghost wide" data-act="shareL">Share this letter</button></section>`;
+ else if(L.type==='revisit')body=`<section class="card stack fade-up" style="${st}"><p class="eyebrow">${L.same?"Some things don't move":'You changed'}</p><h3>${esc(L.q)}</h3><div class="li"><i style="background:var(--soft)"></i><span><b>${L.ago} days ago:</b> ${esc(L.old)}</span></div><div class="li"><i style="background:${R.col}"></i><span><b>Today:</b> ${esc(L.now)}</span></div><p class="reflect">${esc(L.same?'Same answer. That part of you is bedrock: it held even as everything else moved.':'A different answer. You are not who you were a few weeks ago, and Mirror just watched it happen.')}</p></section>`;
+ else if(L.type==='finale')body=`<section class="card stack fade-up" style="${st};text-align:center"><span class="stamp" style="margin:0 auto">Realm ${f.r+1} complete</span><h2>${esc(R.t)}</h2><p class="soft">+10 glints and a new star. Your reading is saved under You.</p><div class="row2"><button class="btn" data-act="reread" data-r="${f.r}">Read it again</button><button class="btn ghost" data-act="shareR" data-r="${f.r}">Share</button></div></section>`;
+ else body=`<section class="card">${esc(L.t||'')}</section>`;
+ const nx=S.step<DAYS?info(S.step):null,NR=nx?RL[nx.r]:null;let tz='';
+ if(nx){if(NR.soon)tz=`Next: <b>${esc(NR.t)}</b>. Mirror is still writing it.`;else if(nx.type==='q'){const q=qOf(nx.r,nx.part,nx.i,S.doors[nx.r]||0);tz=`<span class="serif blur" style="font-size:21px;display:block;margin:6px 0" aria-hidden="true">${esc(q[0])}</span>It unlocks tomorrow.`}
+  else tz={tot:'Tomorrow: a This-or-That round. Five quick choices, no thinking allowed.',doors:'Tomorrow, two doors appear. You can only open one.',letter:'Tomorrow, Mirror writes you a letter.',revisit:'Tomorrow, an old question comes back. Will your answer change?',finale:`Tomorrow, ${esc(NR.t)} gives you its reading.`}[nx.type]}
+ const can=nx&&!NR.soon;
+ app.innerHTML=h+dayline(S.step-1)+body+(nx?`<section class="teaser fade-up" style="margin-top:16px"><p class="eyebrow">Tomorrow</p><p class="soft small">${tz}</p>${can?`<div class="row2" style="margin-top:12px"><button class="btn" data-act="now">Do it now · ${COST.now} glints</button><button class="btn ghost" data-act="ad">Watch an ad · +${COST.ad}</button></div>`:''}</section>`:'')+`<div class="proto"><button class="link" data-act="tomorrow">Prototype: skip to tomorrow</button> · <button class="link" data-act="auto">auto-play a week</button></div>`}
+function bonusView(h){const r=S.bonusR,b=S.bonus[r],R=RL[r],dc=R.doors[b.door],st=`--rc:${dc.col||R.col}`;
+ const L=S.last2;
+ if(L&&L.show){L.show=false;save();const q=qOf(L.r,'door',L.i,L.door),o=q[1][L.o];
+  app.innerHTML=h+`<section class="card stack fade-up" style="${st}"><p class="eyebrow">Bonus path · ${esc(dc.t)}</p><p style="font-weight:800">${esc(o[0])}</p><p class="reflect">${esc(o[2])}</p><div class="noticed"><b>Mirror noticed</b>${esc(L.noticed)}</div>${b.i<10?`<button class="btn wide" data-act="bonusNext">Next bonus question (${b.i+1}/10)</button>`:`<p class="soft">You've walked this whole path. Both doors of ${esc(R.t)} are yours.</p>`}<button class="btn ghost wide" data-act="bonusExit">Back to today</button></section>`;return}
+ if(b.i>=10){S.mode='';return today()}
+ const q=qOf(r,'door',b.i,b.door);
+ app.innerHTML=h+`<section class="card fade-up" style="${st}"><p class="eyebrow">Bonus path · ${esc(dc.t)} · ${b.i+1}/10</p><h2 class="q">${esc(q[0])}</h2><div class="opts">${q[1].map((o,i)=>`<button class="opt" data-act="bans" data-i="${i}">${esc(o[0])}</button>`).join('')}</div></section><div class="proto"><button class="link" data-act="bonusExit">Back to today</button></div>`}
+function journey(){const cur=info(Math.min(S.step,DAYS-1));
+ const realms=RL.map((R,i)=>{const done=S.done.includes(i),now=i===cur.r&&S.step<DAYS,ch=S.doors[i];let extra='';
+  if(done)extra=`<button class="link" style="padding:6px 0" data-act="reread" data-r="${i}">Read your reading</button>`;
+  else if(now&&!R.soon)extra=`<p class="soft small">Day ${cur.d} of 28</p>`;
+  else if(R.soon)extra=`<p class="soft small">Being written · Month ${i+1}</p>`;
+  else extra=`<p class="soft small">Opens on day ${i*28+1}</p>`;
+  if(ch!==undefined&&!R.soon){const o=1-ch,b=S.bonus[i];extra+=`<p class="small" style="margin-top:6px">You chose <b>${esc(R.doors[ch].t)}</b>.</p>`+(b?(b.i<10?`<button class="btn ghost" style="margin-top:8px;min-height:44px" data-act="bonusGo" data-r="${i}">Continue ${esc(R.doors[o].t)} · ${b.i}/10</button>`:`<p class="soft small">Both paths walked.</p>`):`<button class="btn ghost" style="margin-top:8px;min-height:44px" data-act="openDoor" data-r="${i}">Open ${esc(R.doors[o].t)} · ${COST.door} glints</button>`)}
+  return `<div class="realm ${now?'now':''} ${R.soon&&!now?'soon':''}" style="--rc:${R.col}"><div class="orb">${done?'✓':i+1}</div><div><p class="eyebrow">Month ${i+1}${done?' · complete':now?' · you are here':''}</p><h3>${esc(R.t)}</h3><p class="soft small">${esc(R.sub)}</p><p class="small" style="margin-top:4px">${esc(R.doors[0].t)} or ${esc(R.doors[1].t)}</p>${extra}</div></div>`}).join('');
+ const pct=Math.round(S.step/DAYS*100);
+ app.innerHTML=header()+`<h1 style="margin-top:6px">Your year</h1><p class="soft" style="margin:6px 0 10px">Day ${Math.min(S.step+1,DAYS)} of ${DAYS} · ${pct}% of the way through</p><div class="rbar">${Array.from({length:52},(_,i)=>`<i class="${i<S.step/7?'on':''}"></i>`).join('')}</div><div class="stack">${realms}</div>
+ <h2 style="margin:28px 0 12px">Your sky</h2><section class="sky">${sky()}<div style="padding:4px 10px 12px"><p style="font-weight:800">${S.stars.length} of ${STARS.length} stars discovered</p><p style="font-size:13px;opacity:.75">Every star is something true about you. Some are hidden behind doors you haven't opened yet.</p><div class="found">${S.stars.slice().reverse().map(id=>STAR[id]?`<div><i></i><span><b>${esc(STAR[id].n)}</b><br><span style="font-size:13px;opacity:.8">${esc(STAR[id].d)}</span></span></div>`:'').join('')}</div></div></section>`}
+function sky(){return `<svg viewBox="0 0 340 200" role="img" aria-label="${S.stars.length} stars discovered">${STARS.map((s,i)=>{const x=12+(i*97%316),y=12+((i*53+i*i*7)%176),on=S.stars.includes(s.id);return on?`<g><circle cx="${x}" cy="${y}" r="7" fill="#ffd86b" opacity=".25"/><circle cx="${x}" cy="${y}" r="2.8" fill="#fff3c4"/></g>`:`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff" opacity=".28"/>`}).join('')}</svg>`}
+function realmText(i,v){const R=RL[i];const dims=R.dims.map(a=>({a,p:pole(a,v[a]),m:Math.abs(v[a])})).sort((p,q)=>q.m-p.m).slice(0,3);
+ const mid=R.kind==='shadow'?[`Your fear has a shape. ${SHADOW[dims[0].p]} ${GROW[dims[0].p]}`,`${SHADOW[dims[1].p]} ${GROW[dims[1].p]}`,PORTRAIT[dims[2].p]]:dims.map(d=>PORTRAIT[d.p]);
+ const ch=S.doors[i]!==undefined?[`You chose ${R.doors[S.doors[i]].t}. That says something too: you went looking for ${R.doors[S.doors[i]].d.charAt(0).toLowerCase()+R.doors[S.doors[i]].d.slice(1).replace(/\.$/,'')}.`]:[];
+ return [R.intro,...mid,...ch,R.close]}
+function letter(r){const R=RL[r],fs=S.facts.filter(f=>f.r===r).slice(0,3),v=vec(),top=ranked(v)[0],u=S.user||'friend';const c=COMBO.find(c=>c[0](v));
+ const d=S.doors[r]!==undefined?R.doors[S.doors[r]].t:'';
+ return [`Dear ${u},`,`Two weeks in ${R.t}, and I can't stop thinking about something you told me. ${fs[0]?fs[0].t:''}`,fs[1]?`And this: ${fs[1].t.charAt(0).toLowerCase()+fs[1].t.slice(1)} I don't think you say that out loud very often.`:'',d?`You walked through ${d}. Most people hesitate at that door. You didn't.`:'',c?c[2]:PORTRAIT[top.p],`Same time tomorrow?`,`— Mirror`].filter(Boolean)}
+function you(){const v=vec(),n=nAns(),r=ranked(v),h=header();
+ if(n<3){app.innerHTML=h+`<section class="card stack" style="text-align:center"><div class="mirror" style="width:200px">${aura(v,n,{q:n<1})}</div><h2>Your reflection is still forming.</h2><p class="soft">Answer ${3-n} more ${3-n===1?'question':'questions'} and your portrait will appear. It sharpens with every answer, all year.</p><button class="btn wide" data-tab="today">Go to today</button></section>`;return}
+ const arch=archetype(v);
+ const reads=S.done.length?S.done.map(i=>`<details class="chap"><summary>${esc(RL[i].t)}</summary>${realmText(i,v).map(t=>`<p>${esc(t)}</p>`).join('')}<button class="btn ghost wide" style="margin-top:12px" data-act="shareR" data-r="${i}">Share this reading</button></details>`).join(''):`<p class="soft">Finish your first realm (day 28) to receive your first reading.</p>`;
+ app.innerHTML=h+`<section class="card stack" style="text-align:center"><div class="mirror" style="width:min(220px,58vw)">${aura(v,n)}</div><p class="eyebrow">${esc(S.user||'You')}, right now you are</p><h1>${arch}</h1><p>${esc(PORTRAIT[r[0].p])}</p><p class="soft">${esc(PORTRAIT[r[1].p])}</p><button class="btn wide" data-act="shareA">Share your portrait</button><p class="soft small">Built from ${n} answers. It will keep changing as you do.</p></section>
+ <h2 style="margin:26px 0 12px">Your spectrum</h2><section class="card stack">${AX.map(a=>`<div class="trait"><span>${POLE[a][1]}</span><div class="bar"><i style="left:${(50+v[a]*46).toFixed(1)}%"></i></div><span>${POLE[a][0]}</span></div>`).join('')}</section>
+ <h2 style="margin:26px 0 12px">Your realm readings</h2><div class="stack">${reads}</div>
+ ${S.changes.length?`<h2 style="margin:26px 0 12px">How you've changed</h2><section class="card stack">${S.changes.slice().reverse().map(c=>`<div><p style="font-weight:800">${esc(c.q)}</p><p class="small soft">${c.same?'Same answer both times: '+esc(c.now):'Then: '+esc(c.old)+' · Now: '+esc(c.now)}</p></div>`).join('')}</section>`:''}
+ <h2 style="margin:26px 0 12px">Your shadow side</h2><section class="card stack">${S.shadow?r.slice(0,3).map(t=>`<div><p style="font-weight:800">${esc(SHADOW[t.p])}</p><p class="soft small" style="margin-top:4px">Try this: ${esc(GROW[t.p])}</p></div>`).join(''):`<p>Every strength casts a shadow. This is the part of you that gets in your own way, and how to work with it.</p><p class="serif blur" style="font-size:20px" aria-hidden="true">${esc(SHADOW[r[0].p])}</p><button class="btn wide" data-act="shadow">Reveal my shadow · ${COST.shadow} glints</button>`}</section>
+ <h2 style="margin:26px 0 12px">What Mirror knows about you</h2><section class="card">${S.facts.map(f=>`<div class="fact">${esc(f.t)}<small>Day ${f.st+1} · ${esc(RL[f.r].t)}</small></div>`).join('')}</section>
+ <div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>`}
+/* ============ MATCH ============ */
+const ini=()=>(S.user||'ME').toUpperCase().replace(/[^A-Z]/g,'').slice(0,10)||'ME';
+const codeOf=v=>'MIRROR-'+ini()+'-'+AX.map(a=>Math.round((v[a]+1)*17).toString(36)).join('').toUpperCase();
+function decode(code){const m=String(code).trim().toUpperCase().match(/^MIRROR-([A-Z]{1,10})-([0-9A-Z]{8})$/);if(!m)return null;const v={};AX.forEach((a,i)=>v[a]=clamp(parseInt(m[2][i],36)/17-1));return{name:m[1].charAt(0)+m[1].slice(1).toLowerCase(),v}}
+function compat(a,b){let s=0;const click=[],clash=[];AX.forEach(d=>{const x=a[d],y=b[d],gap=Math.abs(x-y)/2;s+=d==='lh'&&x*y<0?.5+gap*.5:1-gap;if(x*y>0&&Math.min(Math.abs(x),Math.abs(y))>.12)click.push({k:Math.min(Math.abs(x),Math.abs(y)),t:CLICK[d][x>0?0:1]});else if(x*y<0&&Math.abs(x-y)>.3)clash.push({k:Math.abs(x-y),t:CLASH[d]})});
+ click.sort((p,q)=>q.k-p.k);clash.sort((p,q)=>q.k-p.k);return{pct:Math.round(40+59*Math.max(0,(s/8-.5)*2)),click:click.slice(0,3),clash:clash.slice(0,2)}}
+const verdict=p=>p>=88?"Rare. The kind of match people write songs about.":p>=75?"Strong. You make each other better.":p>=60?"Good, with some beautiful friction.":"Opposites. Hard work, and never boring.";
+function match(){const v=vec(),n=nAns();
+ const mine=n<5?`<section class="card stack"><h2>Who are you really compatible with?</h2><p>Your Mirror code is a fingerprint of who you are. Send it to a friend, a partner, a crush. Paste theirs, and you'll both see the truth: where you click, and where you'll clash.</p><p class="soft">Answer ${5-n} more ${5-n===1?'question':'questions'} to unlock your code.</p></section>`:`<section class="card stack"><p class="eyebrow">Your Mirror code</p><h2>${archetype(v)}</h2><div class="code">${codeOf(v)}</div><p class="soft small">Your code changes as you do. Send a fresh one every month.</p><div class="row2"><button class="btn" data-act="copyCode">Copy code</button><button class="btn ghost" data-act="sendCode">Send to someone</button></div></section>`;
+ const res=S.matches.map((m,i)=>[m,i]).reverse().map(([m,i])=>resultCard(m,i)).join('');
+ app.innerHTML=header()+mine+(n>=5?`<h2 style="margin:26px 0 12px">Check a match</h2><section class="card stack"><label for="fc" style="font-weight:800">Paste someone's Mirror code</label><textarea id="fc" placeholder="MIRROR-NAME-XXXXXXXX"></textarea><button class="btn wide" data-act="check">${S.freeMatch>0?'Reveal our match · free':'Reveal our match · '+COST.match+' glints'}</button><p class="soft small">No friends on Mirror yet? Try a sample reading:</p><div class="chips">${Object.keys(SAMPLES).map(k=>`<button class="pill" data-act="sample" data-k="${k}">${k} (sample)</button>`).join('')}</div></section>`:'')+(res?`<h2 id="res" style="margin:26px 0 12px">Your matches</h2><div class="stack">${res}</div>`:'')}
+function resultCard(m,i){const r=compat(vec(),m.v);return `<section class="card stack"><div class="pair"><div>${aura(vec(),nAns())}</div><div>${aura(m.v,8,{label:m.name})}</div></div><p class="eyebrow" style="text-align:center">${esc(S.user||'You')} + ${esc(m.name)}${m.sample?' · sample':''}</p><div class="pct">${r.pct}%</div><p class="serif" style="text-align:center;font-size:21px">${verdict(r.pct)}</p><p style="text-align:center" class="soft">${archetype(vec())} meets ${archetype(m.v)}.</p><div><h3>Where you click</h3>${r.click.length?r.click.map(c=>`<div class="li"><i style="background:var(--teal)"></i><span>${esc(c.t)}</span></div>`).join(''):`<p class="soft">You're different in almost every way. That can be magic.</p>`}</div><div><h3>Where you might clash</h3>${r.clash.length?r.clash.map(c=>`<div class="li"><i style="background:var(--accent)"></i><span>${esc(c.t)}</span></div>`).join(''):`<p class="soft">Honestly? Not much. Don't get bored of each other.</p>`}</div><button class="btn ghost wide" data-act="shareM" data-i="${i}">Share this match</button></section>`}
+
+/* ============ PROGRESS ENGINE ============ */
+function addEff(e,k=1){Object.entries(e).forEach(([a,x])=>S.sum[a]=(S.sum[a]||0)+x*k)}
+function grant(id,quiet){if(!STAR[id]||S.stars.includes(id))return;S.stars.push(id);S.glints+=1;if(!quiet)setTimeout(()=>toast(`New star: ${STAR[id].n} (+1 glint)`),1300)}
+function checkStars(quiet){const v=vec();if(nAns()>=4){AX.forEach(a=>{if(Math.abs(v[a])>.5)grant('p'+pole(a,v[a]),quiet)});COMBO.forEach((c,i)=>{if(c[0](v))grant('c'+i,quiet)})}
+ if(S.streak>=3)grant('streak3',quiet);if(S.streak>=7)grant('streak7',quiet);if(S.streak>=30)grant('streak30',quiet);if(new Date().getHours()<5&&nAns())grant('nightowl',quiet)}
+function notice(o){const v=vec();const ci=COMBO.findIndex((c,k)=>!S.combos.includes(k)&&nAns()>=4&&c[0](v));if(ci>=0){S.combos.push(ci);return COMBO[ci][2]}
+ const [ma,mx]=Object.entries(o[1]).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]))[0];const p=pole(ma,mx);S.pat[p]=(S.pat[p]||0)+1;const k=S.pat[p];
+ return k>=3?`A pattern is forming. ${k} of your answers now lean toward ${pname(p)}.`:nAns()<=1?"That's the first piece of you. Your reflection just took its first colour.":`This answer pulled you toward ${pname(p)}. Watch your mirror shift.`}
+function complete(res,quiet){res.st=S.step;S.last=res;S.step++;
+ if(S.doneDay!==S.day){S.doneDay=S.day;S.streak=S.lastDay===S.day-1?S.streak+1:1;S.lastDay=S.day;S.best=Math.max(S.best,S.streak)}
+ S.mode='';checkStars(quiet);save();if(!quiet)render()}
+function answerQ(i,quiet){const f=info(S.step),door=S.doors[f.r]||0,q=qOf(f.r,f.part,f.i,door),o=q[1][i];
+ addEff(o[1]);S.hist.push({st:S.step,r:f.r,part:f.part,i:f.i,door,o:i});S.facts.unshift({t:o[3],st:S.step,r:f.r});if(o[4])grant(o[4],quiet);if(nAns()===1)grant('first',quiet);
+ complete({type:'q',r:f.r,part:f.part,i:f.i,door,o:i,noticed:notice(o),fresh:!quiet},quiet)}
+function totPick(k,quiet){const f=info(S.step),R=RL[f.r];const p=R.tot[f.i*5+S.tt.k];const e=k?p[3]:p[1];addEff(e,.6);S.tt.picks.push(k?p[2]:p[0]);S.tt.eff=S.tt.eff||{};Object.entries(e).forEach(([a,x])=>S.tt.eff[a]=(S.tt.eff[a]||0)+x);S.tt.k++;
+ if(S.tt.k>=5){const top=Object.entries(S.tt.eff).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2).map(([a,x])=>pname(pole(a,x)));grant('tot',quiet);
+  complete({type:'tot',picks:S.tt.picks,say:`Your gut leaned toward ${top[0]}${top[1]?' and '+top[1]:''}. When you don't have time to think, that's who shows up.`},quiet)}else if(!quiet)render(true)}
+function pickDoor(i,quiet){const f=info(S.step);S.doors[f.r]=i;grant('door',quiet);complete({type:'doors',door:i},quiet)}
+function revisitPick(){if(S.rv&&S.rv.for===S.step)return S.rv;const c=S.hist.filter(h=>!h.rv&&h.part!=='bonus'&&h.st<=S.step-12);if(!c.length)return null;const h=c[Math.floor(Math.random()*c.length)];S.rv=Object.assign({for:S.step},h);save();return S.rv}
+function answerRev(i,quiet){const p=revisitPick(),q=qOf(p.r,p.part,p.i,p.door),same=i===p.o;const h=S.hist.find(x=>x.st===p.st&&x.part===p.part);if(h)h.rv=true;addEff(q[1][i][1],.5);
+ S.changes.push({q:q[0],old:q[1][p.o][0],now:q[1][i][0],same});grant('echo',quiet);grant(same?'bedrock':'changed',quiet);
+ complete({type:'revisit',q:q[0],old:q[1][p.o][0],now:q[1][i][0],same,ago:S.step-p.st},quiet)}
+function finishRealm(quiet){const f=info(S.step);if(!S.done.includes(f.r))S.done.push(f.r);S.glints+=10;grant('realm'+f.r,quiet);complete({type:'finale'},quiet);if(!quiet)ceremony(f.r)}
+function autoStep(){if(S.step>=DAYS)return false;const f=info(S.step),R=RL[f.r];if(R.soon)return false;const rnd=n=>Math.floor(Math.random()*n);
+ if(f.type==='q')answerQ(rnd(qOf(f.r,f.part,f.i,S.doors[f.r]||0)[1].length),1);
+ else if(f.type==='tot'){S.tt={st:S.step,k:0,picks:[]};for(let k=0;k<5;k++)totPick(rnd(2),1)}
+ else if(f.type==='doors')pickDoor(rnd(2),1);else if(f.type==='letter')complete({type:'letter',text:letter(f.r)},1);
+ else if(f.type==='revisit'){const p=revisitPick();if(p)answerRev(rnd(qOf(p.r,p.part,p.i,p.door)[1].length),1);else complete({type:'note',t:''},1)}
+ else finishRealm(1);return true}
+function ceremony(i){const v=vec(),t=realmText(i,v),R=RL[i],veil=$('veil');
+ veil.innerHTML=`<div class="in"><div class="mirror fade-up" style="width:min(190px,50vw)">${aura(v,nAns())}</div><p class="eyebrow fade-up" style="color:${R.col};margin-top:18px;animation-delay:.3s">Realm ${i+1} complete</p><h1 class="fade-up" style="color:#fff;animation-delay:.5s">${esc(R.t)}</h1>${t.map((p,k)=>`<p class="fade-up" style="margin-top:14px;font-size:${k===0||k===t.length-1?16:19}px;${k>0&&k<t.length-1?'font-family:DM Serif Display,serif;color:#fff;':''}animation-delay:${(1+k*.8).toFixed(1)}s">${esc(p)}</p>`).join('')}<div class="fade-up" style="display:grid;gap:10px;margin-top:24px;animation-delay:${(1.2+t.length*.8).toFixed(1)}s"><button class="btn" data-act="shareR" data-r="${i}">Share this reading</button><button class="btn ghost" data-act="closeVeil">Keep it to myself</button></div></div>`;veil.hidden=false;veil.scrollTop=0}
+
+/* ============ SHARE CARDS ============ */
+function wrap(x,t,cx,y,w,lh){const ws=t.split(' '),out=[];let l='';for(const s of ws){const n=l?l+' '+s:s;if(x.measureText(n).width>w&&l){out.push(l);l=s}else l=n}out.push(l);out.forEach((s,i)=>x.fillText(s,cx,y+i*lh));return y+out.length*lh}
+function drawAura(x,v,n,cx,cy,rx,ry){x.save();x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.clip();x.fillStyle='#fbf3f6';x.fillRect(cx-rx,cy-ry,rx*2,ry*2);const r=ranked(v),cols=n<1?['#ffd6cc','#d9e8ff','#e8dcff','#d8f3ea']:r.slice(0,4).map(t=>COL[t.p]),pos=[[-.32,-.25],[.34,-.08],[-.08,.36],[.28,-.5]];
+ cols.forEach((c,i)=>{const px=cx+pos[i][0]*rx*2,py=cy+pos[i][1]*ry*2,rad=rx*(.7+(n<1?.3:r[i].m*.5));const g=x.createRadialGradient(px,py,0,px,py,rad);g.addColorStop(0,c);g.addColorStop(.45,c+'cc');g.addColorStop(1,c+'00');x.fillStyle=g;x.fillRect(cx-rx,cy-ry,rx*2,ry*2)});
+ const s=x.createLinearGradient(cx-rx,cy-ry,cx+rx,cy+ry);s.addColorStop(0,'rgba(255,255,255,.55)');s.addColorStop(.5,'rgba(255,255,255,0)');x.fillStyle=s;x.fillRect(cx-rx,cy-ry,rx*2,ry*2);x.restore();x.lineWidth=rx*.06;x.strokeStyle='#e2b07e';x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.stroke()}
+async function card(o){const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#fff1ea');g.addColorStop(1,'#ffd9cc');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+ try{await Promise.all([document.fonts.load('64px "DM Serif Display"'),document.fonts.load('800 40px Manrope')])}catch(e){}
+ x.textAlign='center';x.fillStyle='#2b1630';x.font='italic 76px "DM Serif Display", Georgia, serif';x.fillText('mirror',540,160);
+ if(o.pair){drawAura(x,vec(),nAns(),400,620,230,300);drawAura(x,o.pair,8,680,620,230,300)}else drawAura(x,vec(),nAns(),540,620,280,370);
+ x.fillStyle=o.col||'#ff5a4e';x.font='800 42px Manrope, sans-serif';x.fillText(o.eyebrow,540,1110);
+ x.fillStyle='#2b1630';x.font=`${o.big||86}px "DM Serif Display", Georgia, serif`;const y=wrap(x,o.title,540,1215,940,(o.big||86)*1.08);
+ x.fillStyle='#5a3a4e';x.font='600 42px Manrope, sans-serif';wrap(x,o.body,540,y+36,900,60);
+ x.fillStyle='#2b1630';x.fillRect(0,1740,1080,180);x.fillStyle='#fff1ea';x.font='800 42px Manrope, sans-serif';x.fillText(o.foot||'Who are you, really? Find out on Mirror.',540,1842);
+ let el,url='';try{url=cv.toDataURL('image/png');el=new Image();el.src=url;el.alt=o.title}catch(e){el=cv}
+ S.caption=o.caption;S.png=url;const APP=!!window.Android;
+ sheet(`<div id="cw"></div><p class="soft small" style="text-align:center;margin:12px 0">${APP?'Post it to WhatsApp Status, Instagram or TikTok.':'Press and hold the image to save it. In the app, this button opens WhatsApp, Instagram and TikTok.'}</p><div style="display:grid;gap:10px">${APP?'<button class="btn" data-act="nshare">Share</button>':'<button class="btn" data-act="copyCap">Copy caption</button>'}<button class="btn ghost" data-act="close">Done</button></div>`);$('cw').appendChild(el);grant('share')}
+const shareQ=()=>{const L=S.last,q=qOf(L.r,L.part,L.i,L.door);card({eyebrow:'Mirror asked me',title:q[0],big:66,body:`I said: ${q[1][L.o][0]} What would you say?`,caption:`Mirror asked me: "${q[0]}" I said: ${q[1][L.o][0]} What would you say? #Mirror`,foot:'Answer it yourself on Mirror.'})};
+const shareA=()=>{const v=vec(),r=ranked(v),a=archetype(v);card({eyebrow:S.user?`${S.user} is`:'I am',title:a,body:PORTRAIT[r[0].p],caption:`Mirror says I'm ${a}. ${PORTRAIT[r[0].p]} Who are you? #Mirror`})};
+const shareR=i=>{const t=realmText(i,vec());card({col:RL[i].col,eyebrow:`Realm ${i+1} reading`,title:RL[i].t,big:78,body:t[1],caption:`My Mirror reading for ${RL[i].t}: ${t[1]} #Mirror`})};
+const shareL=()=>{const t=S.last.text;card({eyebrow:'A letter from Mirror',title:t[1],big:50,body:'',caption:`Mirror wrote me a letter. ${t[1]} #Mirror`,foot:'Get your own letters on Mirror.'})};
+const shareM=i=>{const m=S.matches[i],r=compat(vec(),m.v);card({pair:m.v,eyebrow:`${S.user||'Me'} + ${m.name}`,title:`${r.pct}% compatible`,body:verdict(r.pct)+(r.click[0]?' '+r.click[0].t:''),caption:`Mirror says ${S.user||'I'} and ${m.name} are ${r.pct}% compatible. ${verdict(r.pct)} Check yours. #Mirror`,foot:'Who are you compatible with? Find out on Mirror.'})};
+
+/* ============ UI ============ */
+const modal=$('modal'),sheetEl=$('sheet');
+function sheet(h){sheetEl.innerHTML=h;modal.hidden=false}
+function closeSheet(){modal.hidden=true;sheetEl.innerHTML=''}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2800)}
+const adsLeft=()=>S.ads.d===S.day?COST.adsPerDay-S.ads.n:COST.adsPerDay;
+function spend(n,what){if(S.glints<n){store(`You need ${n} glints for ${what}. You have ${S.glints}.`);return false}S.glints-=n;return true}
+function store(msg){sheet(`<h2>Glints</h2><p class="soft" style="margin:6px 0 14px">${msg?esc(msg)+' ':''}Glints let you go further: answer tomorrow's moment today, open the other door, reveal your shadow, check more matches. You have <b>${S.glints}</b>.</p>
+ <div class="pack" style="border-color:var(--teal)"><div><b>Watch a short ad</b><br><span class="soft small">+${COST.ad} glints · ${adsLeft()} left today</span></div><button class="btn" style="background:var(--teal)" data-act="ad" ${adsLeft()?'':'disabled'}>Free</button></div>
+ <div class="stack" style="margin-top:10px">${[[70,'$0.70','1 glint = 1 cent'],[160,'$1.40','Includes 20 bonus glints'],[350,'$2.80','Best value · 70 bonus glints']].map(([g,p,t])=>`<div class="pack"><div><b>${g} glints</b>${t?`<br><span class="soft small">${t}</span>`:''}</div><button class="btn" data-act="buy" data-g="${g}">${p}</button></div>`).join('')}</div>
+ <h3 style="margin:20px 0 6px">What things cost</h3><p class="soft small">Tomorrow's moment today: ${COST.now} · Open the other door: ${COST.door} · Shadow reading: ${COST.shadow} · Extra match: ${COST.match}</p>
+ <h3 style="margin:16px 0 6px">Earn them free</h3><p class="soft small">Every new star: +1 · Finish a realm: +10 · Ads: +${COST.ad} each (up to ${COST.adsPerDay} a day)</p><p class="proto">Prototype: purchases and ads are pretend. Prices are shown in US dollars; Google Play lets you set local prices, for example in naira.</p><button class="btn ghost wide" data-act="close" style="margin-top:12px">Close</button>`)}
+function playAd(){if(!adsLeft()){toast("That's all the ads for today. More tomorrow.");return}let n=5;closeSheet();const v=$('veil');v.innerHTML=`<div class="in"><p class="eyebrow" style="color:#ff8a7a">Sponsored</p><h2 style="color:#fff;margin:10px 0">Pretend this is a short ad.</h2><p class="serif" style="font-size:64px;color:#fff" id="cd">5</p><p>In the real app, an advertiser pays for this, and you get glints for free.</p></div>`;v.hidden=false;
+ const iv=setInterval(()=>{n--;const d=$('cd');if(d)d.textContent=n;if(n<=0){clearInterval(iv);v.hidden=true;if(S.ads.d!==S.day)S.ads={d:S.day,n:0};S.ads.n++;S.glints+=COST.ad;save();render(true);toast(`+${COST.ad} glints. Thank you for watching.`)}},1000)}
+const toRes=()=>setTimeout(()=>{const r=$('res');if(r)r.scrollIntoView({behavior:'smooth'})},60);
+window.androidBack=()=>{if(!$('veil').hidden){$('veil').hidden=true;return true}if(!modal.hidden){closeSheet();return true}if(S.screen==='app'&&S.tab!=='today'){S.tab='today';render();return true}return false};
+function choose(t){document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;b.classList.add(b===t?'chosen':'faded')})}
+document.addEventListener('click',e=>{
+ const tb=e.target.closest('[data-tab]');if(tb){closeSheet();$('veil').hidden=true;S.tab=tb.dataset.tab;if(S.tab!=='today'&&S.mode==='bonus')S.mode='';render();return}
+ const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act;
+ if(a==='istep'){S.istep++;render()}
+ else if(a==='begin'){S.user=($('un').value.trim()||'').slice(0,18);S.screen='app';S.tab='today';render()}
+ else if(a==='ans'){choose(t);setTimeout(()=>answerQ(+t.dataset.i),600)}
+ else if(a==='rev'){choose(t);setTimeout(()=>answerRev(+t.dataset.i),600)}
+ else if(a==='tot')totPick(+t.dataset.k);
+ else if(a==='door')pickDoor(+t.dataset.i);
+ else if(a==='keepLetter'){const f=info(S.step);grant('letter');complete({type:'letter',text:letter(f.r)})}
+ else if(a==='openFinale')finishRealm();
+ else if(a==='reread')ceremony(+t.dataset.r);
+ else if(a==='closeVeil')$('veil').hidden=true;
+ else if(a==='now'){if(S.extra.d!==S.day)S.extra={d:S.day,n:0};if(S.extra.n>=COST.extrasPerDay){toast("That's enough for today. Some answers need sleep.");return}if(spend(COST.now,"tomorrow's moment")){S.extra.n++;S.mode='ask';render()}}
+ else if(a==='tomorrow'){S.day++;if(S.lastDay<S.day-1)S.streak=0;S.mode='';render();toast(`Day ${S.day}. Something new is waiting.`)}
+ else if(a==='auto'){let n=0;for(;n<7;n++){S.day++;if(!autoStep())break}render();toast(n?`Auto-played ${n} days.`:'Nothing left to auto-play here.')}
+ else if(a==='openDoor'){const r=+t.dataset.r;if(spend(COST.door,'the other door')){S.bonus[r]={door:1-S.doors[r],i:0};S.bonusR=r;S.mode='bonus';S.last2=null;S.tab='today';render()}}
+ else if(a==='bonusGo'){S.bonusR=+t.dataset.r;S.mode='bonus';S.last2=null;S.tab='today';render()}
+ else if(a==='bans'){choose(t);const r=S.bonusR,b=S.bonus[r],q=qOf(r,'door',b.i,b.door),oi=+t.dataset.i,o=q[1][oi];
+  addEff(o[1]);S.hist.push({st:S.step,r,part:'bonus',i:b.i,door:b.door,o:oi});S.facts.unshift({t:o[3],st:S.step,r});if(o[4])grant(o[4]);
+  S.last2={r,i:b.i,door:b.door,o:oi,noticed:notice(o),show:true};b.i++;if(b.i>=10)grant('keyholder');checkStars();save();setTimeout(()=>render(),500)}
+ else if(a==='bonusNext')render();
+ else if(a==='bonusExit'){S.mode='';render()}
+ else if(a==='shadow'){if(spend(COST.shadow,'your shadow reading')){S.shadow=true;grant('shadow');render(true)}}
+ else if(a==='store')store();
+ else if(a==='ad')playAd();
+ else if(a==='buy'){S.glints+=+t.dataset.g;save();closeSheet();render(true);toast(`+${t.dataset.g} glints (pretend purchase).`)}
+ else if(a==='close')closeSheet();
+ else if(a==='shareQ')shareQ();else if(a==='shareA')shareA();else if(a==='shareL')shareL();else if(a==='shareR'){$('veil').hidden=true;shareR(+t.dataset.r)}else if(a==='shareM')shareM(+t.dataset.i);
+ else if(a==='nshare'){try{if(S.png)window.Android.shareImage(S.png,S.caption);else window.Android.shareText(S.caption)}catch(err){toast('Sharing failed. Try again.')}}
+ else if(a==='copyCap'||a==='copyCode'||a==='sendCode'){const txt=a==='copyCap'?S.caption:a==='copyCode'?codeOf(vec()):`Mirror says I'm ${archetype(vec())}. Are we compatible? Paste my code in Mirror's Match tab: ${codeOf(vec())}`;
+  if(a==='sendCode'&&window.Android){window.Android.shareText(txt);return}
+  try{navigator.clipboard.writeText(txt).then(()=>toast(a==='sendCode'?'Message copied. Paste it to anyone.':'Copied.'),()=>toast('Copy is blocked here. Press and hold to copy.'))}catch(err){toast('Copy is blocked here.')}}
+ else if(a==='check'){const d=decode($('fc').value);if(!d){toast("That doesn't look like a Mirror code.");return}if($('fc').value.trim().toUpperCase()===codeOf(vec())){toast("That's your own code. Mirror already knows you.");return}
+  if(S.freeMatch>0)S.freeMatch--;else if(!spend(COST.match,'another match'))return;S.matches.push({name:d.name,v:d.v});grant('match1');if(S.matches.length>=5)grant('match5');render();toRes()}
+ else if(a==='sample'){const k=t.dataset.k;if(!S.matches.some(m=>m.name===k&&m.sample))S.matches.push({name:k,v:SAMPLES[k],sample:true});render();toRes()}
+ else if(a==='reset'){S=fresh();closeSheet();$('veil').hidden=true;render()}
+});
+modal.addEventListener('click',e=>{if(e.target===modal)closeSheet()});
+render();
+}
+</script>
+</body>
+</html>
