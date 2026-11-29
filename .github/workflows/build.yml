@@ -1,4 +1,4 @@
-name: Build Mirror APK
+name: Build Mirror
 
 on:
   push:
@@ -11,6 +11,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      ADMOB_REWARDED_ID: ${{ vars.ADMOB_REWARDED_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -21,22 +25,53 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.13'
 
-      - name: Build the APK
-        run: gradle assembleDebug --no-daemon
+      - name: Prepare signing key (only if the secrets are set)
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Rename
-        run: cp app/build/outputs/apk/debug/app-debug.apk Mirror.apk
+      - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          TASKS="assembleDebug"
+          if [ -n "$KEYSTORE_FILE" ]; then TASKS="$TASKS bundleRelease"; fi
+          gradle $TASKS --no-daemon --stacktrace 2>&1 | tee build.log
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Mirror-apk
-          path: Mirror.apk
+      - name: Collect files
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/debug/app-debug.apk out/Mirror-test.apk
+          if [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+            cp app/build/outputs/bundle/release/app-release.aab out/Mirror-playstore.aab
+          fi
 
       - name: Publish as a downloadable release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Mirror test build ${{ github.run_number }}
-          files: Mirror.apk
+          name: Mirror build ${{ github.run_number }} (version 1.0.${{ github.run_number }})
+          body: |
+            Mirror-test.apk: install on any Android phone to test (test ads, pretend purchases, prototype shortcuts).
+            Mirror-playstore.aab: upload this to Google Play Console (real ads and real purchases). Only present once the signing secrets are set.
+          files: out/*
+
+      - name: Save the build log if something failed
+        if: failure()
+        run: |
+          [ -f build.log ] || echo "no build log" > build.log
+          tail -n 400 build.log > /tmp/ci.log
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan ci-logs
+          git rm -rf --cached . > /dev/null
+          cp /tmp/ci.log ci.log
+          git add ci.log
+          git commit -m "Build log for run ${{ github.run_number }}"
+          git push -f origin ci-logs

@@ -141,6 +141,10 @@ const CLICK={hh:["You both feel first. Conversations between you go deep, fast."
 const CLASH={hh:"One of you feels, one of you fixes. Say which you need before the conversation starts.",sa:"One of you wants to leap, one wants a plan. Take turns choosing.",ol:"One of you says everything, the other says little. Don't mistake quiet for distance.",lh:"One leads, one keeps the peace. A natural team, as long as the leader listens.",db:"One dreams, one builds. Together, that's how anything real gets made.",lp:"One recharges alone, the other recharges together. Don't take it personally.",fc:"One burns hot, one stays cool. You balance each other, when you let it.",rk:"One breaks rules, one keeps them. Respect where the other is coming from."};
 const SAMPLES={Amara:{hh:.8,sa:.3,ol:.7,lh:-.2,db:.4,lp:-.8,fc:.6,rk:.1},Tunde:{hh:-.7,sa:-.6,ol:-.3,lh:.8,db:-.7,lp:.2,fc:-.4,rk:-.6},Zee:{hh:.2,sa:.9,ol:.1,lh:.3,db:.8,lp:.7,fc:.5,rk:.9}};
 const COST={now:2,door:15,shadow:5,match:3,ad:3,adsPerDay:5,extrasPerDay:3};
+const APP=!!window.Android,REL=APP&&!!(window.Android.isRelease&&window.Android.isRelease()),PROTO=!REL;
+const PACKS=[['glints_70',70,'$0.70','1 glint = 1 cent'],['glints_160',160,'$1.40','Includes 20 bonus glints'],['glints_350',350,'$2.80','Best value · 70 bonus glints']];
+const realDay=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000)};
+let PRICES={};const loadPrices=()=>{try{if(REL)PRICES=JSON.parse(window.Android.getPrices()||'{}')}catch(e){}};loadPrices();
 /* ============ STARS ============ */
 const STARS=[];const addStar=(id,n,d)=>STARS.push({id,n,d});
 [['first','First Light','You answered your very first question.'],['nightowl','Night Owl','You answered between midnight and 5am.'],['streak3','Three Sunrises','Three days in a row.'],['streak7','Seven Days of You','A full week without missing a day.'],['streak30','Moon Cycle','Thirty days in a row.'],['tot','Quick Instincts','Your first This-or-That round.'],['door','The First Door','You chose your first door.'],['keyholder','Keyholder','You walked both paths of a realm.'],['letter','Dear You','Mirror wrote you your first letter.'],['echo','Echo','An old question came back to you.'],['changed','Shapeshifter','You answered an old question differently. You changed.'],['bedrock','Bedrock',"You gave the same answer twice. Some things in you don't move."],['shadow','Shadow Walker','You looked at your shadow side.'],['match1','Two Mirrors','Your first compatibility match.'],['match5','The Connector','Five compatibility matches.'],['share','Signal Fire','You shared a piece of yourself.']].forEach(s=>addStar(...s));
@@ -151,7 +155,7 @@ const STAR=Object.fromEntries(STARS.map(s=>[s.id,s]));
 
 /* ============ STATE ============ */
 const KEY='mirror-proto-2';
-const fresh=()=>({screen:'intro',istep:0,tab:'today',user:'',step:0,day:1,doneDay:0,lastDay:0,streak:0,best:0,sum:{},facts:[],hist:[],doors:{},bonus:{},combos:[],stars:[],last:null,glints:10,shadow:false,matches:[],freeMatch:1,mode:'',extra:{d:0,n:0},ads:{d:0,n:0},changes:[],rv:null,pat:{},done:[]});
+const fresh=()=>({screen:'intro',istep:0,tab:'today',user:'',step:0,day:1,doneDay:0,lastDay:0,streak:0,best:0,sum:{},facts:[],hist:[],doors:{},bonus:{},combos:[],stars:[],last:null,glints:10,shadow:false,matches:[],freeMatch:1,mode:'',extra:{d:0,n:0},ads:{d:0,n:0},changes:[],rv:null,pat:{},done:[],tokens:[]});
 let S=fresh();
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.screen)S=Object.assign(fresh(),x)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -181,7 +185,8 @@ const doorSVG=(col,open)=>`<svg viewBox="0 0 120 170" aria-hidden="true"><path d
 
 /* ============ RENDER ============ */
 const app=$('app'),nav=$('nav');
-function render(keep){nav.hidden=S.screen!=='app';
+function syncDay(){if(PROTO)return;const t=realDay();if(!S.real){S.real=1;S.doneDay=0;S.lastDay=0;S.day=t}if(S.day!==t){S.day=t;if(S.lastDay<t-1)S.streak=0;if(S.mode==='ask')S.mode=''}}
+function render(keep){syncDay();nav.hidden=S.screen!=='app';
  if(S.screen==='intro')intro();else{document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));({today,journey,you,match})[S.tab]()}
  save();if(!keep)window.scrollTo(0,0)}
 function header(){return `<header class="top"><div class="word">mirror</div><div class="pills"><span class="pill" title="Days in a row">${S.streak}-day streak</span><button class="pill" data-act="store" aria-label="Glints: ${S.glints}. Open store"><svg viewBox="0 0 12 12"><path d="M6 0L12 6L6 12L0 6Z" fill="var(--accent)"/></svg>${S.glints}</button></div></header>`}
@@ -197,7 +202,7 @@ function today(){
  const f=info(S.step),R=RL[f.r];
  const did=S.doneDay===S.day&&S.mode!=='ask'&&S.last;
  if(did)return resultView(h);
- if(R.soon){app.innerHTML=h+dayline(S.step)+`<section class="card stack" style="--rc:${R.col}"><p class="eyebrow">Realm ${f.r+1} is coming</p><h2>${esc(R.t)}</h2><p>${esc(R.sub)}</p><p class="soft">You've walked through every room written so far: ${f.r*28} days of you. Mirror is still writing this one. In the real app, it arrives right on time.</p><button class="btn wide" data-tab="journey">See your journey</button></section><div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>`;return}
+ if(R.soon){app.innerHTML=h+dayline(S.step)+`<section class="card stack" style="--rc:${R.col}"><p class="eyebrow">Realm ${f.r+1} is coming</p><h2>${esc(R.t)}</h2><p>${esc(R.sub)}</p><p class="soft">You've walked through every room written so far: ${f.r*28} days of you. Mirror is still writing this one. In the real app, it arrives right on time.</p><button class="btn wide" data-tab="journey">See your journey</button></section>${PROTO?'<div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>':''}${APP?'<div class="proto"><button class="link" data-act="privacy">Privacy and ad settings</button></div>':''}`;return}
  h+=dayline(S.step)+`<p class="soft" style="margin:0 0 12px">${esc(greet())}</p>`;
  const st=`style="--rc:${R.col}"`;
  if(f.type==='q'){const q=qOf(f.r,f.part,f.i,S.doors[f.r]||0);const lbl=f.part==='core'?'Week 1':f.part==='fin'?'Final week':esc(R.doors[S.doors[f.r]||0].t);
@@ -223,7 +228,7 @@ function resultView(h){const L=S.last,f=info(L.st),R=RL[f.r],st=`--rc:${R.col}`;
  if(nx){if(NR.soon)tz=`Next: <b>${esc(NR.t)}</b>. Mirror is still writing it.`;else if(nx.type==='q'){const q=qOf(nx.r,nx.part,nx.i,S.doors[nx.r]||0);tz=`<span class="serif blur" style="font-size:21px;display:block;margin:6px 0" aria-hidden="true">${esc(q[0])}</span>It unlocks tomorrow.`}
   else tz={tot:'Tomorrow: a This-or-That round. Five quick choices, no thinking allowed.',doors:'Tomorrow, two doors appear. You can only open one.',letter:'Tomorrow, Mirror writes you a letter.',revisit:'Tomorrow, an old question comes back. Will your answer change?',finale:`Tomorrow, ${esc(NR.t)} gives you its reading.`}[nx.type]}
  const can=nx&&!NR.soon;
- app.innerHTML=h+dayline(S.step-1)+body+(nx?`<section class="teaser fade-up" style="margin-top:16px"><p class="eyebrow">Tomorrow</p><p class="soft small">${tz}</p>${can?`<div class="row2" style="margin-top:12px"><button class="btn" data-act="now">Do it now · ${COST.now} glints</button><button class="btn ghost" data-act="ad">Watch an ad · +${COST.ad}</button></div>`:''}</section>`:'')+`<div class="proto"><button class="link" data-act="tomorrow">Prototype: skip to tomorrow</button> · <button class="link" data-act="auto">auto-play a week</button></div>`}
+ app.innerHTML=h+dayline(S.step-1)+body+(nx?`<section class="teaser fade-up" style="margin-top:16px"><p class="eyebrow">Tomorrow</p><p class="soft small">${tz}</p>${can?`<div class="row2" style="margin-top:12px"><button class="btn" data-act="now">Do it now · ${COST.now} glints</button><button class="btn ghost" data-act="ad">Watch an ad · +${COST.ad}</button></div>`:''}</section>`:'')+(PROTO?`<div class="proto"><button class="link" data-act="tomorrow">Prototype: skip to tomorrow</button> · <button class="link" data-act="auto">auto-play a week</button></div>`:'')}
 function bonusView(h){const r=S.bonusR,b=S.bonus[r],R=RL[r],dc=R.doors[b.door],st=`--rc:${dc.col||R.col}`;
  const L=S.last2;
  if(L&&L.show){L.show=false;save();const q=qOf(L.r,'door',L.i,L.door),o=q[1][L.o];
@@ -260,7 +265,7 @@ function you(){const v=vec(),n=nAns(),r=ranked(v),h=header();
  ${S.changes.length?`<h2 style="margin:26px 0 12px">How you've changed</h2><section class="card stack">${S.changes.slice().reverse().map(c=>`<div><p style="font-weight:800">${esc(c.q)}</p><p class="small soft">${c.same?'Same answer both times: '+esc(c.now):'Then: '+esc(c.old)+' · Now: '+esc(c.now)}</p></div>`).join('')}</section>`:''}
  <h2 style="margin:26px 0 12px">Your shadow side</h2><section class="card stack">${S.shadow?r.slice(0,3).map(t=>`<div><p style="font-weight:800">${esc(SHADOW[t.p])}</p><p class="soft small" style="margin-top:4px">Try this: ${esc(GROW[t.p])}</p></div>`).join(''):`<p>Every strength casts a shadow. This is the part of you that gets in your own way, and how to work with it.</p><p class="serif blur" style="font-size:20px" aria-hidden="true">${esc(SHADOW[r[0].p])}</p><button class="btn wide" data-act="shadow">Reveal my shadow · ${COST.shadow} glints</button>`}</section>
  <h2 style="margin:26px 0 12px">What Mirror knows about you</h2><section class="card">${S.facts.map(f=>`<div class="fact">${esc(f.t)}<small>Day ${f.st+1} · ${esc(RL[f.r].t)}</small></div>`).join('')}</section>
- <div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>`}
+ ${PROTO?'<div class="proto"><button class="link" data-act="reset">Prototype: start over</button></div>':''}${APP?'<div class="proto"><button class="link" data-act="privacy">Privacy and ad settings</button></div>':''}`}
 /* ============ MATCH ============ */
 const ini=()=>(S.user||'ME').toUpperCase().replace(/[^A-Z]/g,'').slice(0,10)||'ME';
 const codeOf=v=>'MIRROR-'+ini()+'-'+AX.map(a=>Math.round((v[a]+1)*17).toString(36)).join('').toUpperCase();
@@ -338,10 +343,10 @@ const adsLeft=()=>S.ads.d===S.day?COST.adsPerDay-S.ads.n:COST.adsPerDay;
 function spend(n,what){if(S.glints<n){store(`You need ${n} glints for ${what}. You have ${S.glints}.`);return false}S.glints-=n;return true}
 function store(msg){sheet(`<h2>Glints</h2><p class="soft" style="margin:6px 0 14px">${msg?esc(msg)+' ':''}Glints let you go further: answer tomorrow's moment today, open the other door, reveal your shadow, check more matches. You have <b>${S.glints}</b>.</p>
  <div class="pack" style="border-color:var(--teal)"><div><b>Watch a short ad</b><br><span class="soft small">+${COST.ad} glints · ${adsLeft()} left today</span></div><button class="btn" style="background:var(--teal)" data-act="ad" ${adsLeft()?'':'disabled'}>Free</button></div>
- <div class="stack" style="margin-top:10px">${[[70,'$0.70','1 glint = 1 cent'],[160,'$1.40','Includes 20 bonus glints'],[350,'$2.80','Best value · 70 bonus glints']].map(([g,p,t])=>`<div class="pack"><div><b>${g} glints</b>${t?`<br><span class="soft small">${t}</span>`:''}</div><button class="btn" data-act="buy" data-g="${g}">${p}</button></div>`).join('')}</div>
+ <div class="stack" style="margin-top:10px">${PACKS.map(([id,g,p,t])=>`<div class="pack"><div><b>${g} glints</b>${t?`<br><span class="soft small">${t}</span>`:''}</div><button class="btn" data-act="buy" data-id="${id}" data-g="${g}">${esc(PRICES[id]||p)}</button></div>`).join('')}</div>
  <h3 style="margin:20px 0 6px">What things cost</h3><p class="soft small">Tomorrow's moment today: ${COST.now} · Open the other door: ${COST.door} · Shadow reading: ${COST.shadow} · Extra match: ${COST.match}</p>
- <h3 style="margin:16px 0 6px">Earn them free</h3><p class="soft small">Every new star: +1 · Finish a realm: +10 · Ads: +${COST.ad} each (up to ${COST.adsPerDay} a day)</p><p class="proto">Prototype: purchases and ads are pretend. Prices are shown in US dollars; Google Play lets you set local prices, for example in naira.</p><button class="btn ghost wide" data-act="close" style="margin-top:12px">Close</button>`)}
-function playAd(){if(!adsLeft()){toast("That's all the ads for today. More tomorrow.");return}let n=5;closeSheet();const v=$('veil');v.innerHTML=`<div class="in"><p class="eyebrow" style="color:#ff8a7a">Sponsored</p><h2 style="color:#fff;margin:10px 0">Pretend this is a short ad.</h2><p class="serif" style="font-size:64px;color:#fff" id="cd">5</p><p>In the real app, an advertiser pays for this, and you get glints for free.</p></div>`;v.hidden=false;
+ <h3 style="margin:16px 0 6px">Earn them free</h3><p class="soft small">Every new star: +1 · Finish a realm: +10 · Ads: +${COST.ad} each (up to ${COST.adsPerDay} a day)</p>${PROTO?'<p class="proto">Prototype: purchases are pretend in this test version. Prices are set in US dollars; Google Play shows each buyer their local price, for example in naira.</p>':''}<button class="btn ghost wide" data-act="close" style="margin-top:12px">Close</button>`)}
+function playAd(){if(!adsLeft()){toast("That's all the ads for today. More tomorrow.");return}if(APP){closeSheet();try{window.Android.showAd()}catch(e){toast('No ad is ready right now.')}return}let n=5;closeSheet();const v=$('veil');v.innerHTML=`<div class="in"><p class="eyebrow" style="color:#ff8a7a">Sponsored</p><h2 style="color:#fff;margin:10px 0">Pretend this is a short ad.</h2><p class="serif" style="font-size:64px;color:#fff" id="cd">5</p><p>In the real app, an advertiser pays for this, and you get glints for free.</p></div>`;v.hidden=false;
  const iv=setInterval(()=>{n--;const d=$('cd');if(d)d.textContent=n;if(n<=0){clearInterval(iv);v.hidden=true;if(S.ads.d!==S.day)S.ads={d:S.day,n:0};S.ads.n++;S.glints+=COST.ad;save();render(true);toast(`+${COST.ad} glints. Thank you for watching.`)}},1000)}
 const toRes=()=>setTimeout(()=>{const r=$('res');if(r)r.scrollIntoView({behavior:'smooth'})},60);
 window.androidBack=()=>{if(!$('veil').hidden){$('veil').hidden=true;return true}if(!modal.hidden){closeSheet();return true}if(S.screen==='app'&&S.tab!=='today'){S.tab='today';render();return true}return false};
@@ -372,7 +377,7 @@ document.addEventListener('click',e=>{
  else if(a==='shadow'){if(spend(COST.shadow,'your shadow reading')){S.shadow=true;grant('shadow');render(true)}}
  else if(a==='store')store();
  else if(a==='ad')playAd();
- else if(a==='buy'){S.glints+=+t.dataset.g;save();closeSheet();render(true);toast(`+${t.dataset.g} glints (pretend purchase).`)}
+ else if(a==='buy'){if(REL){try{window.Android.buy(t.dataset.id)}catch(err){toast('Purchases are not available right now.')}return}S.glints+=+t.dataset.g;save();closeSheet();render(true);toast(`+${t.dataset.g} glints (pretend purchase).`)}
  else if(a==='close')closeSheet();
  else if(a==='shareQ')shareQ();else if(a==='shareA')shareA();else if(a==='shareL')shareL();else if(a==='shareR'){$('veil').hidden=true;shareR(+t.dataset.r)}else if(a==='shareM')shareM(+t.dataset.i);
  else if(a==='nshare'){try{if(S.png)window.Android.shareImage(S.png,S.caption);else window.Android.shareText(S.caption)}catch(err){toast('Sharing failed. Try again.')}}
@@ -382,10 +387,19 @@ document.addEventListener('click',e=>{
  else if(a==='check'){const d=decode($('fc').value);if(!d){toast("That doesn't look like a Mirror code.");return}if($('fc').value.trim().toUpperCase()===codeOf(vec())){toast("That's your own code. Mirror already knows you.");return}
   if(S.freeMatch>0)S.freeMatch--;else if(!spend(COST.match,'another match'))return;S.matches.push({name:d.name,v:d.v});grant('match1');if(S.matches.length>=5)grant('match5');render();toRes()}
  else if(a==='sample'){const k=t.dataset.k;if(!S.matches.some(m=>m.name===k&&m.sample))S.matches.push({name:k,v:SAMPLES[k],sample:true});render();toRes()}
+ else if(a==='privacy'){try{window.Android.privacyOptions()}catch(err){}}
  else if(a==='reset'){S=fresh();closeSheet();$('veil').hidden=true;render()}
 });
 modal.addEventListener('click',e=>{if(e.target===modal)closeSheet()});
+window.mirrorAdReward=()=>{if(S.ads.d!==S.day)S.ads={d:S.day,n:0};S.ads.n++;S.glints+=COST.ad;save();render(true);toast(`+${COST.ad} glints. Thank you for watching.`)};
+window.mirrorAdUnavailable=()=>toast('No ad is ready right now. Try again in a minute.');
+window.mirrorGrant=(id,token,qty)=>{const p=PACKS.find(x=>x[0]===id),n=p?p[1]*(qty||1):0;if(!S.tokens.includes(token)){S.tokens.push(token);S.glints+=n;save();closeSheet();if(n)toast(`+${n} glints. Thank you!`);render(true)}try{window.Android.confirm(token)}catch(e){}};
+window.mirrorBuyFailed=r=>{if(r!=='cancelled')toast(r==='unavailable'?'The store is still loading. Try again in a moment.':'The purchase did not go through. You were not charged.')};
+window.mirrorPending=()=>toast('Payment pending. Your glints will arrive as soon as it clears.');
+window.mirrorPrices=()=>{loadPrices();if(!modal.hidden&&sheetEl.querySelector('[data-act=buy]'))store()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.screen==='app')render(true)});
 render();
+if(APP){try{window.Android.ready()}catch(e){}}
 }
 </script>
 </body>

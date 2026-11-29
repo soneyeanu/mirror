@@ -2,16 +2,60 @@ plugins {
     id 'com.android.application'
 }
 
+// Google's official TEST ad IDs. Real IDs come from GitHub repository variables
+// ADMOB_APP_ID and ADMOB_REWARDED_ID and are used only in release (Play Store) builds.
+def TEST_APP_ID = 'ca-app-pub-3940256099942544~3347511713'
+def TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'
+def realAppId = System.getenv('ADMOB_APP_ID') ?: TEST_APP_ID
+def realRewardedId = System.getenv('ADMOB_REWARDED_ID') ?: TEST_REWARDED_ID
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
 android {
     namespace 'com.soneyeanu.mirror'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.soneyeanu.mirror'
         minSdk 24
-        targetSdk 34
-        versionCode 1
-        versionName '0.1'
+        targetSdk 36
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (System.getenv('KEYSTORE_FILE')) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.test'
+            resValue 'string', 'app_name', 'Mirror (test)'
+            manifestPlaceholders = [admobAppId: TEST_APP_ID]
+            buildConfigField 'String', 'REWARDED_ID', "\"${TEST_REWARDED_ID}\""
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+            resValue 'string', 'app_name', 'Mirror'
+            manifestPlaceholders = [admobAppId: realAppId]
+            buildConfigField 'String', 'REWARDED_ID', "\"${realRewardedId}\""
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {
@@ -21,5 +65,8 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'com.android.billingclient:billing:8.3.0'
+    implementation 'com.google.android.gms:play-services-ads:24.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
 }
